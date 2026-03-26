@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pakar Diagnosa Komputer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-20">
+
+    <header class="bg-indigo-600 text-white py-10 shadow-lg mb-8">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2 uppercase tracking-wider">Expert System</h1>
+            <p class="text-indigo-100 opacity-90">Diagnosa Kerusakan Perangkat Keras & Lunak Komputer</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 max-w-5xl">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                        <h2 class="font-semibold text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-clipboard-list text-indigo-500"></i> Pilih Gejala yang Dialami
+                        </h2>
+                        <button onclick="resetSelection()" class="text-xs text-red-500 hover:text-red-700 font-medium">
+                            <i class="fas fa-undo mr-1"></i> Reset
+                        </button>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div id="symptoms-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            </div>
+                    </div>
+                    
+                    <div class="p-6 bg-slate-50 border-t border-slate-100">
+                        <button onclick="diagnose()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-all transform hover:scale-[1.01] active:scale-95 shadow-md">
+                            Mulai Diagnosa <i class="fas fa-search ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1">
+                <div class="sticky top-8">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 min-h-[300px] flex flex-col">
+                        <h2 class="font-semibold text-slate-800 mb-6 flex items-center gap-2 border-b pb-4">
+                            <i class="fas fa-microchip text-indigo-500"></i> Hasil Diagnosa
+                        </h2>
+                        
+                        <div id="result-placeholder" class="flex-grow flex flex-col items-center justify-center text-center text-slate-400">
+                            <i class="fas fa-stethoscope text-5xl mb-4 opacity-20"></i>
+                            <p>Pilih gejala terlebih dahulu lalu klik tombol diagnosa.</p>
+                        </div>
+
+                        <div id="result-display" class="hidden animate-fade-in">
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-5 mb-4">
+                                <span class="text-xs font-bold text-indigo-600 uppercase tracking-widest">Identifikasi:</span>
+                                <h3 id="diagnosis-title" class="text-xl font-bold text-slate-800 mt-1"></h3>
+                                <p id="diagnosis-code" class="text-sm text-slate-500 font-mono mt-1"></p>
+                            </div>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Berdasarkan Rule:</h4>
+                                    <div id="rule-matched" class="text-sm bg-slate-100 p-3 rounded-lg font-mono text-slate-600"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // DATA MASTER (Sesuai Gambar Anda)
+        const symptoms = [
+            { id: 'B1', name: 'Layar tidak menyala / Hitam' },
+            { id: 'B2', name: 'Layar berkedip-kedip' },
+            { id: 'B3', name: 'Sering Blue Screen (BSOD)' },
+            { id: 'B4', name: 'Bunyi Beep berulang saat startup' },
+            { id: 'B5', name: 'Komputer sering restart sendiri' },
+            { id: 'B6', name: 'Muncul suara aneh pada HDD' },
+            { id: 'B7', name: 'File corrupt atau hilang' },
+            { id: 'B8', name: 'Loading data sangat lambat' },
+            { id: 'B9', name: 'Tampilan grafis pecah/artefak' },
+            { id: 'B10', name: 'Perangkat eksternal tidak terbaca' },
+            { id: 'B11', name: 'Sistem operasi gagal booting' },
+            { id: 'B12', name: 'Aplikasi sering Not Responding' },
+            { id: 'B13', name: 'Suara speaker pecah / tidak ada' },
+            { id: 'B14', name: 'Driver audio tidak terdeteksi' },
+            { id: 'B15', name: 'Muncul pesan error "System Missing"' },
+            { id: 'B16', name: 'Komputer mati total' },
+            { id: 'B17', name: 'Kipas PSU tidak berputar' },
+            { id: 'B18', name: 'Aplikasi berat terasa patah-patah' },
+            { id: 'B19', name: 'Penggunaan RAM selalu 100%' },
+            { id: 'B20', name: 'VRAM tidak mencukupi untuk game' },
+            { id: 'B21', name: 'Kabel data kendor/rusak' },
+            { id: 'B22', name: 'Disk checking setiap menyalakan PC' },
+            { id: 'B23', name: 'Tegangan listrik tidak stabil' },
+            { id: 'B24', name: 'Tombol keyboard tidak merespon' },
+            { id: 'B25', name: 'Kursor mouse meloncat-loncat' }
+        ];
+
+        const diagnoses = {
+            'A1': 'MONITOR RUSAK',
+            'A2': 'MEMORI RUSAK',
+            'A3': 'HDD RUSAK',
+            'A4': 'VGA RUSAK',
+            'A5': 'SOUND CARD RUSAK',
+            'A6': 'OS BERMASALAH',
+            'A7': 'APLIKASI RUSAK',
+            'A8': 'PSU RUSAK',
+            'A9': 'PROSESOR RUSAK',
+            'A10': 'MEMORY KURANG (PERLU UPGRADE MEMORY)',
+            'A11': 'MEMORY VGA KURANG (PERLU UPGRADE VGA)',
+            'A12': 'CLOCK PROSOR KURANG TINGGI (PERLU UPGRADE PROSESOR)',
+            'A13': 'KABEL IDE RUSAK',
+            'A14': 'KURANG DAYA PADA PSU (PERLU UPGRADE PSU)',
+            'A15': 'PERANGKAT USB RUSAK',
+            'A16': 'KEYBOARD RUSAK',
+            'A17': 'MOUSE RUSAK'
+        };
+
+        const rules = [
+            { id: 1, if: ['B1', 'B2'], then: 'A1' },
+            { id: 2, if: ['B3', 'B4', 'B5', 'B11', 'B12'], then: 'A2' },
+            { id: 3, if: ['B6', 'B7', 'B8', 'B10', 'B21', 'B22'], then: 'A3' },
+            { id: 4, if: ['B1', 'B3', 'B5', 'B9', 'B10', 'B12', 'B13'], then: 'A4' },
+            { id: 5, if: ['B10', 'B13', 'B14'], then: 'A5' },
+            { id: 6, if: ['B11', 'B15'], then: 'A6' }, // Duplikat B11 dihapus
+            { id: 7, if: ['B7', 'B12'], then: 'A7' },
+            { id: 8, if: ['B16', 'B17'], then: 'A8' },
+            { id: 9, if: ['B1', 'B3', 'B4', 'B5'], then: 'A9' },
+            { id: 10, if: ['B18', 'B19'], then: 'A10' },
+            { id: 11, if: ['B9', 'B20'], then: 'A11' },
+            { id: 12, if: ['B19'], then: 'A12' },
+            { id: 13, if: ['B21'], then: 'A13' },
+            { id: 14, if: ['B5', 'B23'], then: 'A14' },
+            { id: 15, if: ['B10'], then: 'A15' },
+            { id: 16, if: ['B10', 'B24'], then: 'A16' },
+            { id: 17, if: ['B10', 'B25'], then: 'A17' }
+        ];
+
+        // RENDER SYMPTOMS
+        const container = document.getElementById('symptoms-container');
+        symptoms.forEach(s => {
+            const div = document.createElement('div');
+            div.className = "flex items-start p-3 rounded-lg border border-slate-100 hover:bg-indigo-50 transition-colors cursor-pointer group";
+            div.innerHTML = `
+                <div class="flex items-center h-5">
+                    <input id="${s.id}" type="checkbox" value="${s.id}" class="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                </div>
+                <label for="${s.id}" class="ml-3 text-sm text-slate-600 group-hover:text-indigo-700 cursor-pointer flex-grow font-medium">
+                    <span class="text-slate-400 font-mono mr-1">${s.id}</span> ${s.name}
+                </label>
+            `;
+            container.appendChild(div);
+        });
+
+        // DIAGNOSIS LOGIC
+        function diagnose() {
+            const checkedSymptoms = Array.from(document.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+            
+            if (checkedSymptoms.length === 0) {
+                alert("Pilih minimal satu gejala!");
+                return;
+            }
+
+            let foundRule = null;
+
+            // Forward Chaining Logic: Mencari rule yang gejalanya terpenuhi semua (subset)
+            // Versi ini mencari rule terpanjang yang cocok (paling spesifik)
+            rules.sort((a, b) => b.if.length - a.if.length).forEach(rule => {
+                const isMatch = rule.if.every(symptom => checkedSymptoms.includes(symptom));
+                if (isMatch && !foundRule) {
+                    foundRule = rule;
+                }
+            });
+
+            displayResult(foundRule);
+        }
+
+        function displayResult(rule) {
+            const placeholder = document.getElementById('result-placeholder');
+            const display = document.getElementById('result-display');
+            const title = document.getElementById('diagnosis-title');
+            const code = document.getElementById('diagnosis-code');
+            const ruleMatched = document.getElementById('rule-matched');
+
+            placeholder.classList.add('hidden');
+            display.classList.remove('hidden');
+
+            if (rule) {
+                title.innerText = diagnoses[rule.then];
+                title.className = "text-xl font-bold text-slate-800 mt-1";
+                code.innerText = `Kode Kerusakan: ${rule.then}`;
+                ruleMatched.innerText = `IF ${rule.if.join(' AND ')} THEN ${rule.then}`;
+            } else {
+                title.innerText = "Tidak Ditemukan Diagnosa";
+                title.className = "text-xl font-bold text-red-500 mt-1";
+                code.innerText = "Gejala tidak cocok dengan data kami.";
+                ruleMatched.innerText = "-";
+            }
+        }
+
+        function resetSelection() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            document.getElementById('result-placeholder').classList.remove('hidden');
+            document.getElementById('result-display').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
